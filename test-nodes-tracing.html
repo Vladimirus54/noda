@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ноды + Трассировка + Развилки (R=25)</title>
+    <link rel="stylesheet" href="dispatch.css">
+    <style>
+        .test-container { padding: 24px; max-width: 1400px; margin: 0 auto; }
+        .group { margin-bottom: 48px; }
+        .group-title { font-size: 18px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+        .group-desc { font-size: 12px; color: var(--text-secondary); margin-bottom: 20px; }
+
+        .scheme {
+            position: relative;
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            overflow: visible;
+            margin-bottom: 16px;
+        }
+
+        .scheme-label {
+            position: absolute;
+            top: 12px;
+            left: 16px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            z-index: 10;
+        }
+
+        .scheme-area {
+            position: relative;
+            min-height: 300px;
+            padding: 20px;
+        }
+
+        .scheme-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .node {
+            position: absolute;
+            width: 90px;
+            padding: 12px 8px;
+            background: var(--bg-primary);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            z-index: 5;
+        }
+
+        .node:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .node[data-status="working"] { border-color: #52C41A; }
+        .node[data-status="maintenance"] { border-color: #FAAD14; }
+        .node[data-status="broken"] { border-color: #FF4D4F; }
+
+        .node-icon {
+            width: 36px;
+            height: 36px;
+            margin: 0 auto 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+        }
+
+        .node-name {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+
+        .node-addr {
+            font-size: 10px;
+            color: var(--text-secondary);
+            font-family: monospace;
+        }
+
+        .node-flags {
+            display: flex;
+            gap: 4px;
+            justify-content: center;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+
+        .flag {
+            font-size: 9px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-family: monospace;
+        }
+
+        .flag.green { background: rgba(82,196,26,0.15); color: #52C41A; }
+        .flag.yellow { background: rgba(250,173,20,0.15); color: #FAAD14; }
+        .flag.red { background: rgba(255,77,79,0.15); color: #FF4D4F; }
+
+        .node-alert {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            width: 18px;
+            height: 18px;
+            background: #FF4D4F;
+            color: white;
+            border-radius: 50%;
+            font-size: 11px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .tt {
+            display: none;
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 14px;
+            min-width: 180px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 100;
+            text-align: left;
+        }
+
+        .node:hover .tt { display: block; }
+
+        .tt-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .tt-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            margin-bottom: 4px;
+        }
+
+        .tt-label { color: var(--text-secondary); }
+        .tt-val { font-weight: 600; }
+
+        .fork-label {
+            position: absolute;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 4px;
+            z-index: 10;
+        }
+
+        .fork-label.green { background: rgba(82,196,26,0.15); color: #52C41A; }
+        .fork-label.red { background: rgba(255,77,79,0.15); color: #FF4D4F; }
+
+        .legend {
+            display: flex;
+            gap: 16px;
+            padding: 12px 16px;
+            background: var(--bg-primary);
+            border-radius: 0 0 var(--radius) var(--radius);
+            border-top: 1px solid var(--border-color);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-left">
+            <a href="../index.html" class="logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                </div>
+                <span class="logo-text">Сервер Кабинетович</span>
+            </a>
+        </div>
+        <div class="header-right">
+            <div class="name" style="font-size:12px;color:var(--text-secondary)">R=25 · Белые галочки · 0.16с · 10px · n8n стиль · Снизу вверх</div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="content">
+            <div class="test-container">
+
+                <!-- =============================================
+                     СХЕМА 1: Линейный поток (снизу вверх)
+                     ============================================= -->
+                <div class="group">
+                    <div class="group-title">1. Линейный поток</div>
+                    <div class="group-desc">Склад → Резка → Гибка (задержка) → Сборка → Отгрузка</div>
+
+                    <div class="scheme">
+                        <div class="scheme-label">Склад → Резка → Гибка → Сборка → Отгрузка</div>
+                        <div class="scheme-area" style="height:400px;">
+                            <svg class="scheme-svg" viewBox="0 0 120 400" preserveAspectRatio="xMidYMid meet">
+                                <defs><style>@keyframes ch{0%,40%{opacity:1}50%{opacity:.1}60%,100%{opacity:1}}.ch{animation:ch 1.8s ease-in-out infinite}</style></defs>
+
+                                <!-- Линии связей 10px (снизу вверх, через центр нод) -->
+                                <line x1="60" y1="350" x2="60" y2="290" stroke="#52C41A" stroke-width="10" stroke-linecap="round"/>
+                                <line x1="60" y1="230" x2="60" y2="170" stroke="#52C41A" stroke-width="10" stroke-linecap="round"/>
+                                <line x1="60" y1="110" x2="60" y2="50" stroke="#FF4D4F" stroke-width="10" stroke-linecap="round"/>
+                                <line x1="60" y1="-10" x2="60" y2="-70" stroke="#52C41A" stroke-width="10" stroke-linecap="round"/>
+
+                                <!-- Галочки (снизу вверх) -->
+                                <g class="ch" style="animation-delay:0s"><polyline points="56,340 60,333 64,340" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="56,315 60,308 64,315" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+                                <g class="ch" style="animation-delay:0s"><polyline points="56,220 60,213 64,220" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="56,195 60,188 64,195" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+                                <g class="ch" style="animation-delay:0s"><polyline points="56,100 60,93 64,100" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="56,75 60,68 64,75" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+                                <g class="ch" style="animation-delay:0s"><polyline points="56,-20 60,-27 64,-20" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="56,-45 60,-52 64,-45" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                            </svg>
+
+                            <!-- Ноды по центру (x=15 для ноды 90px шириной = центр 60) -->
+                            <div class="node" data-status="working" style="left:15px;top:350px;">
+                                <div class="node-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#52C41A" stroke-width="1.5"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+                                <div class="node-name">Склад</div><div class="node-addr">B0</div>
+                                <div class="node-flags"><span class="flag green">P-101</span><span class="flag green">P-102</span></div>
+                            </div>
+                            <div class="node" data-status="working" style="left:15px;top:230px;">
+                                <div class="node-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#52C41A" stroke-width="1.5"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg></div>
+                                <div class="node-name">Резка</div><div class="node-addr">B1/c1</div>
+                                <div class="node-flags"><span class="flag green">P-101</span><span class="flag green">P-102</span></div>
+                            </div>
+                            <div class="node" data-status="maintenance" style="left:15px;top:110px;">
+                                <div class="node-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FAAD14" stroke-width="1.5"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></div>
+                                <div class="node-name">Гибка</div><div class="node-addr">B1/c2</div>
+                                <div class="node-alert">!</div>
+                                <div class="node-flags"><span class="flag red">P-103</span></div>
+                                <div class="tt"><div class="tt-title">Гибка</div><div class="tt-row"><span class="tt-label">Статус:</span><span class="tt-val" style="color:#FAAD14">Обслуживание</span></div><div class="tt-row"><span class="tt-label">⚠:</span><span class="tt-val" style="color:#FF4D4F">1 тупик</span></div></div>
+                            </div>
+                            <div class="node" data-status="working" style="left:15px;top:-10px;">
+                                <div class="node-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#52C41A" stroke-width="1.5"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg></div>
+                                <div class="node-name">Сборка</div><div class="node-addr">B1/c5</div>
+                                <div class="node-flags"><span class="flag green">P-101</span></div>
+                            </div>
+                            <div class="node" data-status="working" style="left:15px;top:-130px;border-color:var(--accent);">
+                                <div class="node-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1890FF" stroke-width="1.5"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+                                <div class="node-name">Отгрузка</div><div class="node-addr">B3</div>
+                                <div class="node-flags"><span class="flag green">PD-1</span></div>
+                            </div>
+                        </div>
+                        <div class="legend">
+                            <div class="legend-item"><div class="legend-dot" style="background:#52C41A"></div>По плану</div>
+                            <div class="legend-item"><div class="legend-dot" style="background:#FF4D4F"></div>Задержка</div>
+                            <div class="legend-item"><div class="legend-dot" style="background:#FAAD14"></div>Обслуживание</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- =============================================
+                     СХЕМА 2: Развилка R=25 (снизу вверх)
+                     ============================================= -->
+                <div class="group">
+                    <div class="group-title">2. Развилка — параллельные ветки (R=25)</div>
+                    <div class="group-desc">Резка → Гибка + Покраска параллельно → Сборка. Все изгибы R=25.</div>
+
+                    <div class="scheme">
+                        <div class="scheme-label">Развилка после Резки</div>
+                        <div class="scheme-area" style="height:400px;">
+                            <svg class="scheme-svg" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid meet">
+                                <defs><style>@keyframes ch{0%,40%{opacity:1}50%{opacity:.1}60%,100%{opacity:1}}.ch{animation:ch 1.8s ease-in-out infinite}</style></defs>
+
+                                <!-- Склад → Резка (вверх, центр) -->
+                                <line x1="150" y1="350" x2="150" y2="290" stroke="#52C41A" stroke-width="10" stroke-linecap="round"/>
+
+                                <!-- Резка → Развилка: одна линия вверх к bus с R=25 -->
+                                <path d="M150,230 L150,200 Q150,180 175,180 L195,180" fill="none" stroke="#52C41A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+                                <!-- Горизонтальная перемычка (bus) -->
+                                <line x1="105" y1="180" x2="195" y2="180" stroke="#52C41A" stroke-width="10" stroke-linecap="round"/>
+                                <!-- Ветка A влево: дуга от bus к Гибка с R=25 -->
+                                <path d="M105,180 Q80,180 80,155 L80,115 Q80,90 105,90 L105,90" fill="none" stroke="#52C41A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+                                <!-- Ветка B вправо: дуга от bus к Покраска с R=25 -->
+                                <path d="M195,180 Q220,180 220,155 L220,115 Q220,90 195,90 L195,90" fill="none" stroke="#52C41A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+
+                                <!-- Гибка → Сборка: одна линия вверх к bus с R=25 -->
+                                <path d="M105,90 L105,60 Q105,40 130,40 L150,40" fill="none" stroke="#52C41A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+                                <!-- Горизонтальная перемычка (bus) -->
+                                <line x1="105" y1="40" x2="195" y2="40" stroke="#52C41A" stroke-width="10" stroke-linecap="round"/>
+                                <!-- Покраска → Сборка: одна линия вверх к bus с R=25 -->
+                                <path d="M195,90 L195,60 Q195,40 170,40 L150,40" fill="none" stroke="#52C41A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+                                <!-- От bus к Сборка: одна линия вверх -->
+                                <line x1="150" y1="40" x2="150" y2="-20" stroke="#52C41A" stroke-width="10" stroke-linecap="round"/>
+
+                                <!-- Сборка → Отгрузка -->
+                                <line x1="150" y1="-80" x2="150" y2="-140" stroke="#52C41A" stroke-width="10" stroke-linecap="round"/>
+
+                                <!-- Галочки: Склад → Резка (вверх) -->
+                                <g class="ch" style="animation-delay:0s"><polyline points="146,340 150,333 154,340" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="146,315 150,308 154,315" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+                                <!-- Галочки: Резка → Bus (вверх) -->
+                                <g class="ch" style="animation-delay:0s"><polyline points="146,220 150,213 154,220" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="146,195 150,188 154,195" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+                                <!-- Галочки: Bus → Ветка A (влево) -->
+                                <g class="ch" style="animation-delay:0s"><polyline points="130,176 123,180 130,184" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="101,145 97,138 101,131" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.32s"><polyline points="101,115 97,108 101,101" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+                                <!-- Галочки: Bus → Ветка B (вправо) -->
+                                <g class="ch" style="animation-delay:0s"><polyline points="170,176 177,180 170,184" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="219,145 223,138 219,131" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.32s"><polyline points="219,115 223,108 219,101" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+                                <!-- Галочки: Гибка → Bus (вверх) -->
+                                <g class="ch" style="animation-delay:0s"><polyline points="101,75 97,68 101,61" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="101,55 97,48 101,41" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+                                <!-- Галочки: Покраска → Bus (вверх) -->
+                                <g class="ch" style="animation-delay:0s"><polyline points="219,75 223,68 219,61" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="219,55 223,48 219,41" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+                                <!-- Галочки: Bus → Сборка (вверх) -->
+                                <g class="ch" style="animation-delay:0s"><polyline points="146,30 150,23 154,30" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="146,5 150,-2 154,5" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+                                <!-- Сборка → Отгрузка (вверх) -->
+                                <g class="ch" style="animation-delay:0s"><polyline points="146,-90 150,-97 154,-90" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="146,-115 150,-122 154,-115" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                            </svg>
+
+                            <!-- Ноды по центру -->
+                            <div class="node" data-status="working" style="left:105px;top:350px;">
+                                <div class="node-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#52C41A" stroke-width="1.5"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+                                <div class="node-name">Склад</div><div class="node-addr">B0</div>
+                                <div class="node-flags"><span class="flag green">P-201</span><span class="flag green">P-202</span></div>
+                            </div>
+                            <div class="node" data-status="working" style="left:105px;top:230px;">
+                                <div class="node-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#52C41A" stroke-width="1.5"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg></div>
+                                <div class="node-name">Резка</div><div class="node-addr">B1/c1</div>
+                                <div class="node-flags"><span class="flag green">P-201</span><span class="flag green">P-202</span></div>
+                            </div>
+                            <div class="node" data-status="working" style="left:60px;top:90px;">
+                                <div class="node-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#52C41A" stroke-width="1.5"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></div>
+                                <div class="node-name">Гибка</div><div class="node-addr">B1/c2</div>
+                                <div class="node-flags"><span class="flag green">P-201</span></div>
+                            </div>
+                            <div class="node" data-status="working" style="left:175px;top:90px;">
+                                <div class="node-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#52C41A" stroke-width="1.5"><path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg></div>
+                                <div class="node-name">Покраска</div><div class="node-addr">B1/c4</div>
+                                <div class="node-flags"><span class="flag green">P-202</span></div>
+                            </div>
+                            <div class="node" data-status="working" style="left:105px;top:-20px;">
+                                <div class="node-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#52C41A" stroke-width="1.5"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg></div>
+                                <div class="node-name">Сборка</div><div class="node-addr">B1/c5</div>
+                                <div class="node-flags"><span class="flag green">P-201</span><span class="flag green">P-202</span></div>
+                            </div>
+                            <div class="node" data-status="working" style="left:105px;top:-140px;border-color:var(--accent);">
+                                <div class="node-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1890FF" stroke-width="1.5"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+                                <div class="node-name">Отгрузка</div><div class="node-addr">B3</div>
+                                <div class="node-flags"><span class="flag green">PD-1</span></div>
+                            </div>
+
+                            <div class="fork-label green" style="left:15px;top:140px;">ветка A</div>
+                            <div class="fork-label green" style="left:230px;top:140px;">ветка B</div>
+                        </div>
+                        <div class="legend">
+                            <div class="legend-item"><div class="legend-dot" style="background:#52C41A"></div>По плану</div>
+                            <div class="legend-item"><div class="legend-dot" style="background:#52C41A;border:2px dashed #52C41A;width:16px;border-radius:0"></div>Развилка (n8n)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- =============================================
+                     СХЕМА 3: Развилка + задержка R=25
+                     ============================================= -->
+                <div class="group">
+                    <div class="group-title">3. Развилка + задержка на одной ветке (R=25)</div>
+                    <div class="group-desc">Гибка — норма, Покраска — сломана. Все изгибы R=25.</div>
+
+                    <div class="scheme">
+                        <div class="scheme-label">Задержка на ветке B</div>
+                        <div class="scheme-area" style="height:400px;">
+                            <svg class="scheme-svg" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid meet">
+                                <defs><style>@keyframes ch{0%,40%{opacity:1}50%{opacity:.1}60%,100%{opacity:1}}.ch{animation:ch 1.8s ease-in-out infinite}</style></defs>
+
+                                <!-- Склад → Резка (вверх, центр) -->
+                                <line x1="150" y1="350" x2="150" y2="290" stroke="#52C41A" stroke-width="10" stroke-linecap="round"/>
+
+                                <!-- Резка → Развилка: одна линия вверх к bus с R=25 -->
+                                <path d="M150,230 L150,200 Q150,180 175,180 L195,180" fill="none" stroke="#52C41A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+                                <!-- Горизонтальная перемычка (bus) -->
+                                <line x1="105" y1="180" x2="195" y2="180" stroke="#52C41A" stroke-width="10" stroke-linecap="round"/>
+                                <!-- Ветка A влево: дуга от bus к Гибка с R=25 (зелёная) -->
+                                <path d="M105,180 Q80,180 80,155 L80,115 Q80,90 105,90 L105,90" fill="none" stroke="#52C41A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+                                <!-- Ветка B вправо: дуга от bus к Покраска с R=25 (КРАСНАЯ) -->
+                                <path d="M195,180 Q220,180 220,155 L220,115 Q220,90 195,90 L195,90" fill="none" stroke="#FF4D4F" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+
+                                <!-- Гибка → Сборка: одна линия вверх к bus с R=25 (зелёная) -->
+                                <path d="M105,90 L105,60 Q105,40 130,40 L150,40" fill="none" stroke="#52C41A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+                                <!-- Горизонтальная перемычка (bus) -->
+                                <line x1="105" y1="40" x2="195" y2="40" stroke="#52C41A" stroke-width="10" stroke-linecap="round"/>
+                                <!-- Покраска → Сборка: одна линия вверх к bus с R=25 (КРАСНАЯ) -->
+                                <path d="M195,90 L195,60 Q195,40 170,40 L150,40" fill="none" stroke="#FF4D4F" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+                                <!-- От bus к Сборка: одна линия вверх -->
+                                <line x1="150" y1="40" x2="150" y2="-20" stroke="#52C41A" stroke-width="10" stroke-linecap="round"/>
+
+                                <!-- Сборка → Отгрузка -->
+                                <line x1="150" y1="-80" x2="150" y2="-140" stroke="#52C41A" stroke-width="10" stroke-linecap="round"/>
+
+                                <!-- Галочки: Склад → Резка (вверх) -->
+                                <g class="ch" style="animation-delay:0s"><polyline points="146,340 150,333 154,340" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="146,315 150,308 154,315" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+                                <!-- Галочки: Резка → Bus (вверх) -->
+                                <g class="ch" style="animation-delay:0s"><polyline points="146,220 150,213 154,220" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="146,195 150,188 154,195" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+                                <!-- Галочки: Bus → Ветка A (влево, зелёные) -->
+                                <g class="ch" style="animation-delay:0s"><polyline points="130,176 123,180 130,184" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="101,145 97,138 101,131" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.32s"><polyline points="101,115 97,108 101,101" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+                                <!-- Галочки: Bus → Ветка B (вправо, белые на красном) -->
+                                <g class="ch" style="animation-delay:0s"><polyline points="170,176 177,180 170,184" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="219,145 223,138 219,131" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.32s"><polyline points="219,115 223,108 219,101" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+                                <!-- Галочки: Гибка → Bus (вверх, зелёные) -->
+                                <g class="ch" style="animation-delay:0s"><polyline points="101,75 97,68 101,61" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="101,55 97,48 101,41" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+                                <!-- Галочки: Покраска → Bus (вверх, белые на красном) -->
+                                <g class="ch" style="animation-delay:0s"><polyline points="219,75 223,68 219,61" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="219,55 223,48 219,41" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+                                <!-- Галочки: Bus → Сборка (вверх) -->
+                                <g class="ch" style="animation-delay:0s"><polyline points="146,30 150,23 154,30" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="146,5 150,-2 154,5" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+                                <!-- Сборка → Отгрузка (вверх) -->
+                                <g class="ch" style="animation-delay:0s"><polyline points="146,-90 150,-97 154,-90" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                                <g class="ch" style="animation-delay:.16s"><polyline points="146,-115 150,-122 154,-115" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                            </svg>
+
+                            <!-- Ноды по центру -->
+                            <div class="node" data-status="working" style="left:105px;top:350px;">
+                                <div class="node-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#52C41A" stroke-width="1.5"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+                                <div class="node-name">Склад</div><div class="node-addr">B0</div>
+                                <div class="node-flags"><span class="flag green">P-301</span><span class="flag green">P-302</span></div>
+                            </div>
+                            <div class="node" data-status="working" style="left:105px;top:230px;">
+                                <div class="node-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#52C41A" stroke-width="1.5"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg></div>
+                                <div class="node-name">Резка</div><div class="node-addr">B1/c1</div>
+                                <div class="node-flags"><span class="flag green">P-301</span><span class="flag green">P-302</span></div>
+                            </div>
+                            <div class="node" data-status="working" style="left:60px;top:90px;">
+                                <div class="node-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#52C41A" stroke-width="1.5"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></div>
+                                <div class="node-name">Гибка</div><div class="node-addr">B1/c2</div>
+                                <div class="node-flags"><span class="flag green">P-301</span></div>
+                            </div>
+                            <div class="node" data-status="broken" style="left:175px;top:90px;">
+                                <div class="node-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF4D4F" stroke-width="1.5"><path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg></div>
+                                <div class="node-name">Покраска</div><div class="node-addr">B1/c4</div>
+                                <div class="node-alert">!</div>
+                                <div class="node-flags"><span class="flag red">P-302</span></div>
+                                <div class="tt"><div class="tt-title">Покраска</div><div class="tt-row"><span class="tt-label">Статус:</span><span class="tt-val" style="color:#FF4D4F">Неисправна</span></div><div class="tt-row"><span class="tt-label">P-302:</span><span class="tt-val" style="color:#FF4D4F">+3ч</span></div></div>
+                            </div>
+                            <div class="node" data-status="working" style="left:105px;top:-20px;">
+                                <div class="node-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#52C41A" stroke-width="1.5"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg></div>
+                                <div class="node-name">Сборка</div><div class="node-addr">B1/c5</div>
+                                <div class="node-flags"><span class="flag green">P-301</span><span class="flag red">P-302</span></div>
+                            </div>
+                            <div class="node" data-status="working" style="left:105px;top:-140px;border-color:var(--accent);">
+                                <div class="node-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1890FF" stroke-width="1.5"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+                                <div class="node-name">Отгрузка</div><div class="node-addr">B3</div>
+                                <div class="node-flags"><span class="flag green">PD-1</span></div>
+                            </div>
+
+                            <div class="fork-label green" style="left:15px;top:140px;">ветка A (норма)</div>
+                            <div class="fork-label red" style="left:230px;top:140px;">ветка B (задержка)</div>
+                        </div>
+                        <div class="legend">
+                            <div class="legend-item"><div class="legend-dot" style="background:#52C41A"></div>По плану</div>
+                            <div class="legend-item"><div class="legend-dot" style="background:#FF4D4F"></div>Задержка</div>
+                            <div class="legend-item"><div class="legend-dot" style="background:#52C41A;border:2px dashed #52C41A;width:16px;border-radius:0"></div>Развилка (n8n)</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <button class="theme-btn" id="theme-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px;">
+            <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+        Светлая тема
+    </button>
+
+    <script>
+        document.getElementById('theme-btn').addEventListener('click', () => {
+            const h = document.documentElement;
+            h.setAttribute('data-theme', h.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+        });
+    </script>
+</body>
+</html>

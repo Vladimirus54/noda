@@ -1,0 +1,859 @@
+/* ========================================
+   Dispatch CSS — Диспетчер Пульт
+   ======================================== */
+
+/* CSS Variables для тем */
+:root {
+    /* Тёмная тема (по умолчанию) */
+    --bg-primary: #141414;
+    --bg-secondary: #1F1F1F;
+    --bg-card: #2A2A2A;
+    --text-primary: #FFFFFF;
+    --text-secondary: #8C8C8C;
+    --border-color: #404040;
+    --accent: #1890FF;
+    --success: #52C41A;
+    --warning: #FAAD14;
+    --error: #FF4D4F;
+    --escalation: #FF7A00;
+    --shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    --shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.4);
+    --radius: 12px;
+    --radius-sm: 2px;
+
+    /* Цвета маршрутов */
+    --route-blue: #1890FF;
+    --route-green: #52C41A;
+    --route-orange: #FF7A00;
+    --route-purple: #722ED1;
+    --route-cyan: #13C2C2;
+}
+
+/* Светлая тема */
+[data-theme="light"] {
+    --bg-primary: #F5F5F5;
+    --bg-secondary: #FFFFFF;
+    --bg-card: #FFFFFF;
+    --text-primary: #262626;
+    --text-secondary: #8C8C8C;
+    --border-color: #E8E8E8;
+    --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    --shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+/* ========================================
+   Базовые стили
+   ======================================== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.5;
+    min-height: 100vh;
+}
+
+/* ========================================
+   Шапка (Header)
+   ======================================== */
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    background-color: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-color);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.header-left .logo {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--accent);
+}
+
+.header-center {
+    flex: 1;
+    max-width: 400px;
+    margin: 0 24px;
+}
+
+.search {
+    width: 100%;
+    padding: 10px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 14px;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    transition: border-color 0.2s;
+}
+
+.search:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+/* Бейджи */
+.badges {
+    display: flex;
+    gap: 8px;
+}
+
+.badge {
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.badge:hover {
+    transform: scale(1.05);
+}
+
+.badge-warning {
+    background-color: var(--warning);
+    color: #000;
+}
+
+.badge-error {
+    background-color: var(--error);
+    color: #fff;
+}
+
+.badge-escalation {
+    background-color: var(--escalation);
+    color: #fff;
+}
+
+/* Переключатель темы */
+.theme-toggle {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 18px;
+    transition: background-color 0.2s;
+}
+
+.theme-toggle:hover {
+    background-color: var(--bg-primary);
+}
+
+/* Профиль */
+.profile {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 8px;
+    transition: background-color 0.2s;
+}
+
+.profile:hover {
+    background-color: var(--bg-primary);
+}
+
+.avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: var(--accent);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.name {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* ========================================
+   Навигация
+   ======================================== */
+.nav {
+    display: flex;
+    gap: 4px;
+    padding: 12px 24px;
+    background-color: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.nav-item {
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.nav-item:hover {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+}
+
+.nav-item.active {
+    background-color: var(--accent);
+    color: white;
+}
+
+/* ========================================
+   Основной контент
+   ======================================== */
+.main {
+    display: flex;
+    min-height: calc(100vh - 140px);
+}
+
+.content {
+    flex: 1;
+    padding: 24px;
+    overflow: auto;
+}
+
+/* ========================================
+   Боковая панель (справа)
+   ======================================== */
+.sidebar-right {
+    width: 280px;
+    background-color: var(--bg-secondary);
+    border-left: 1px solid var(--border-color);
+    padding: 24px;
+    overflow-y: auto;
+}
+
+.sidebar-section {
+    margin-bottom: 24px;
+}
+
+.sidebar-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.sidebar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sidebar-item {
+    padding: 12px;
+    background-color: var(--bg-card);
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.sidebar-item:hover {
+    background-color: var(--bg-primary);
+    transform: translateX(-2px);
+}
+
+.sidebar-item.alert {
+    border-left: 3px solid var(--error);
+}
+
+.sidebar-item.warning {
+    border-left: 3px solid var(--warning);
+}
+
+/* ========================================
+   УЗЛЫ (Станции метро)
+   ======================================== */
+.node {
+    width: 100px;
+    height: 100px;
+    border-radius: var(--radius-sm);
+    border: 3px solid var(--success);
+    background: var(--bg-card);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.2s;
+    z-index: 10;
+}
+
+.node:hover {
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-2px);
+    z-index: 20;
+}
+
+/* Состояния узлов */
+.node[data-status="working"] {
+    border-color: var(--success);
+}
+
+.node[data-status="maintenance"] {
+    border-color: var(--warning);
+}
+
+.node[data-status="broken"] {
+    border-color: var(--error);
+    animation: pulse-error 2s infinite;
+}
+
+/* Шестерёнка (настройки) */
+.node-gear {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    font-size: 12px;
+    opacity: 0;
+    transition: opacity 0.2s;
+    cursor: pointer;
+}
+
+.node:hover .node-gear {
+    opacity: 1;
+}
+
+/* Иконка узла */
+.node-icon {
+    font-size: 28px;
+    margin-bottom: 4px;
+}
+
+/* Название узла */
+.node-label {
+    font-size: 10px;
+    font-weight: 500;
+    text-align: center;
+    color: var(--text-primary);
+    line-height: 1.2;
+}
+
+/* Адрес узла */
+.node-address {
+    font-size: 9px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+}
+
+/* ========================================
+   ФЛАЖКИ (Партии P)
+   ======================================== */
+.flags {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.flag {
+    display: inline-block;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 600;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.flag:hover {
+    transform: scale(1.1);
+    box-shadow: var(--shadow-hover);
+    z-index: 30;
+}
+
+/* Состояния флажков */
+.flag[data-status="working"] {
+    background: var(--success);
+    color: white;
+}
+
+.flag[data-status="delayed"] {
+    background: var(--error);
+    color: white;
+    animation: pulse-flag 1.5s infinite;
+}
+
+.flag[data-status="waiting"] {
+    background: var(--warning);
+    color: #000;
+}
+
+.flag[data-status="completed"] {
+    background: var(--text-secondary);
+    color: white;
+}
+
+/* ========================================
+   TOOLTIP
+   ======================================== */
+.tooltip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 12px;
+    min-width: 180px;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.2s;
+    pointer-events: none;
+    box-shadow: var(--shadow);
+}
+
+.tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 6px solid transparent;
+    border-top-color: var(--border-color);
+}
+
+.node:hover .tooltip,
+.flag:hover .tooltip {
+    opacity: 1;
+    visibility: visible;
+}
+
+.tooltip-title {
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--text-primary);
+}
+
+.tooltip-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    margin-bottom: 4px;
+}
+
+.tooltip-label {
+    color: var(--text-secondary);
+}
+
+.tooltip-value {
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+/* ========================================
+   ЛИНИИ СВЯЗЕЙ (SVG)
+   ======================================== */
+.connections {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.connection {
+    fill: none;
+    stroke: var(--border-color);
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+/* ========================================
+   ТРАССИРОВКА (Анимированные линии)
+   ======================================== */
+.tracing {
+    position: relative;
+    height: 16px;
+    background: var(--border-color);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.tracing-line {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 8px;
+}
+
+/* Галочки (chevrons) на линии */
+.tracing-chevrons {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+}
+
+.chevron {
+    position: absolute;
+    width: 0;
+    height: 0;
+    border-style: solid;
+    animation: chevron-move 2s linear infinite;
+}
+
+/* Галочка вправо */
+.chevron-right {
+    border-width: 6px 0 6px 8px;
+    border-color: transparent transparent transparent currentColor;
+}
+
+/* Галочка влево */
+.chevron-left {
+    border-width: 6px 8px 6px 0;
+    border-color: transparent currentColor transparent transparent;
+}
+
+/* Галочка вниз */
+.chevron-down {
+    border-width: 8px 6px 0 6px;
+    border-color: currentColor transparent transparent transparent;
+}
+
+/* Галочка вверх */
+.chevron-up {
+    border-width: 0 6px 8px 6px;
+    border-color: transparent transparent currentColor transparent;
+}
+
+/* ========================================
+   АНИМАЦИИ
+   ======================================== */
+
+/* Пульсация ошибки */
+@keyframes pulse-error {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.4);
+    }
+    50% {
+        box-shadow: 0 0 0 8px rgba(255, 77, 79, 0);
+    }
+}
+
+/* Пульсация флажка */
+@keyframes pulse-flag {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.6;
+    }
+}
+
+/* Движение галочки */
+@keyframes chevron-move {
+    0% {
+        transform: translateX(-20px);
+        opacity: 0;
+    }
+    20% {
+        opacity: 1;
+    }
+    80% {
+        opacity: 1;
+    }
+    100% {
+        transform: translateX(calc(100% + 20px));
+        opacity: 0;
+    }
+}
+
+/* Мерцание линии */
+@keyframes pulse-line {
+    0%, 100% {
+        opacity: 0.3;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+/* Движение точки */
+@keyframes move-dot {
+    0% {
+        transform: translateX(-10px);
+        opacity: 0;
+    }
+    10% {
+        opacity: 1;
+    }
+    90% {
+        opacity: 1;
+    }
+    100% {
+        transform: translateX(calc(100% + 10px));
+        opacity: 0;
+    }
+}
+
+/* ========================================
+   СЕКЦИИ
+   ======================================== */
+.section {
+    margin-bottom: 32px;
+}
+
+.section-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--text-primary);
+}
+
+.section-subtitle {
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 12px;
+    color: var(--text-secondary);
+}
+
+/* ========================================
+   КАРТОЧКИ
+   ======================================== */
+.card {
+    background-color: var(--bg-card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+    margin-bottom: 16px;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* ========================================
+   СЕТКА
+   ======================================== */
+.grid {
+    display: grid;
+    gap: 16px;
+}
+
+.grid-2 {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.grid-3 {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.grid-4 {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+/* ========================================
+   SCHEME (Схема цеха)
+   ======================================== */
+.scheme {
+    position: relative;
+    min-height: 500px;
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    padding: 24px;
+    overflow: hidden;
+}
+
+.scheme-nodes {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 80px;
+    z-index: 10;
+}
+
+.scheme-row {
+    display: flex;
+    justify-content: center;
+    gap: 60px;
+}
+
+/* ========================================
+   ОЧЕРЕДЬ
+   ======================================== */
+.queue {
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-top: 24px;
+}
+
+.queue-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.queue-table th,
+.queue-table td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 13px;
+}
+
+.queue-table th {
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+}
+
+.queue-table tr:hover {
+    background: var(--bg-primary);
+}
+
+.queue-btn {
+    padding: 6px 12px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.queue-btn:hover {
+    background: #096dd9;
+}
+
+/* ========================================
+   ЛЕГЕНДА
+   ======================================== */
+.legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+    padding: 12px;
+    background: var(--bg-primary);
+    border-radius: 8px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.legend-color {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+}
+
+.legend-color.green {
+    background: var(--success);
+}
+
+.legend-color.yellow {
+    background: var(--warning);
+}
+
+.legend-color.red {
+    background: var(--error);
+}
+
+.legend-color.blue {
+    background: var(--accent);
+}
+
+.legend-color.orange {
+    background: var(--escalation);
+}
+
+/* ========================================
+   АДАПТИВНОСТЬ
+   ======================================== */
+@media (max-width: 1200px) {
+    .sidebar-right {
+        width: 240px;
+    }
+
+    .scheme-row {
+        gap: 40px;
+    }
+}
+
+@media (max-width: 992px) {
+    .main {
+        flex-direction: column;
+    }
+
+    .sidebar-right {
+        width: 100%;
+        border-left: none;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .scheme-row {
+        gap: 24px;
+    }
+
+    .node {
+        width: 80px;
+        height: 80px;
+    }
+
+    .node-icon {
+        font-size: 22px;
+    }
+
+    .node-label {
+        font-size: 9px;
+    }
+}
