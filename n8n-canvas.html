@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>n8n-style Canvas 2026</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            background: #f5f7fa;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #canvas {
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+
+        #canvas.panning {
+            cursor: grabbing;
+        }
+
+        .node {
+            position: absolute;
+            min-width: 180px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            border: 2px solid #e0e0e0;
+            user-select: none;
+            z-index: 10;
+            transition: box-shadow 0.2s, border-color 0.2s;
+        }
+
+        .node:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+        }
+
+        .node.selected {
+            border-color: #ff6b6b;
+            box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.3);
+        }
+
+        .node-header {
+            padding: 12px 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 6px 6px 0 0;
+            cursor: move;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .node-icon {
+            width: 24px;
+            height: 24px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .node-body {
+            padding: 12px 16px;
+            font-size: 13px;
+            color: #555;
+        }
+
+        .port {
+            width: 16px;
+            height: 16px;
+            background: #fff;
+            border: 2px solid #667eea;
+            border-radius: 50%;
+            position: absolute;
+            cursor: crosshair;
+            transition: all 0.2s;
+            z-index: 15;
+        }
+
+        .port:hover {
+            background: #667eea;
+            transform: scale(1.3);
+        }
+
+        .port.input {
+            left: -8px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .port.output {
+            right: -8px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .port.connected {
+            background: #667eea;
+        }
+
+        #connections-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .connection-line {
+            fill: none;
+            stroke: #667eea;
+            stroke-width: 3;
+            stroke-linecap: round;
+        }
+
+        .connection-line.temp {
+            stroke-dasharray: 5,5;
+            opacity: 0.7;
+        }
+
+        .connection-line:hover {
+            stroke: #ff6b6b;
+            cursor: pointer;
+            pointer-events: stroke;
+        }
+
+        #toolbar {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+            z-index: 100;
+            display: flex;
+            gap: 8px;
+        }
+
+        .tool-btn {
+            padding: 10px 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .tool-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .tool-btn:active {
+            transform: translateY(0);
+        }
+
+        #minimap {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 200px;
+            height: 150px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+            z-index: 100;
+            overflow: hidden;
+        }
+
+        #minimap-content {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .minimap-node {
+            position: absolute;
+            background: #667eea;
+            border-radius: 2px;
+        }
+
+        .minimap-viewport {
+            position: absolute;
+            border: 2px solid #ff6b6b;
+            background: rgba(255, 107, 107, 0.1);
+        }
+
+        #zoom-controls {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .zoom-btn {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border: none;
+            border-bottom: 1px solid #e0e0e0;
+            cursor: pointer;
+            font-size: 18px;
+            color: #667eea;
+            transition: background 0.2s;
+        }
+
+        .zoom-btn:first-child {
+            border-radius: 8px 8px 0 0;
+        }
+
+        .zoom-btn:last-child {
+            border-radius: 0 0 8px 8px;
+            border-bottom: none;
+        }
+
+        .zoom-btn:hover {
+            background: #f5f7fa;
+        }
+
+        .grid-pattern {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle, #ddd 1px, transparent 1px);
+            background-size: 20px 20px;
+            pointer-events: none;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container">
+        <div class="grid-pattern" id="grid"></div>
+        <svg id="connections-svg"></svg>
+        <div id="canvas"></div>
+    </div>
+
+    <div id="toolbar">
+        <button class="tool-btn" onclick="addNode('trigger')">⚡ Trigger</button>
+        <button class="tool-btn" onclick="addNode('action')">🔧 Action</button>
+        <button class="tool-btn" onclick="addNode('condition')">❓ Condition</button>
+        <button class="tool-btn" onclick="addNode('output')">📤 Output</button>
+    </div>
+
+    <div id="zoom-controls">
+        <button class="zoom-btn" onclick="zoomIn()">+</button>
+        <button class="zoom-btn" onclick="zoomOut()">−</button>
+        <button class="zoom-btn" onclick="resetZoom()">⟲</button>
+    </div>
+
+    <div id="minimap">
+        <div id="minimap-content"></div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const svg = document.getElementById('connections-svg');
+        const grid = document.getElementById('grid');
+        const minimapContent = document.getElementById('minimap-content');
+        
+        let nodes = [];
+        let connections = [];
+        let selectedNode = null;
+        let isDragging = false;
+        let isPanning = false;
+        let panStart = { x: 0, y: 0 };
+        let canvasOffset = { x: 0, y: 0 };
+        let scale = 1;
+        let draggingNode = null;
+        let dragOffset = { x: 0, y: 0 };
+        let connectingPort = null;
+        let tempLine = null;
+        let nodeIdCounter = 0;
+
+        const nodeTypes = {
+            trigger: { icon: '⚡', color: '#667eea', label: 'Trigger' },
+            action: { icon: '🔧', color: '#764ba2', label: 'Action' },
+            condition: { icon: '❓', color: '#f093fb', label: 'Condition' },
+            output: { icon: '📤', color: '#4facfe', label: 'Output' }
+        };
+
+        function createNode(type, x, y) {
+            const id = `node-${nodeIdCounter++}`;
+            const nodeType = nodeTypes[type];
+            
+            const nodeEl = document.createElement('div');
+            nodeEl.className = 'node';
+            nodeEl.id = id;
+            nodeEl.style.left = `${x}px`;
+            nodeEl.style.top = `${y}px`;
+            
+            nodeEl.innerHTML = `
+                <div class="port input" data-port="input" data-node="${id}"></div>
+                <div class="node-header">
+                    <div class="node-icon">${nodeType.icon}</div>
+                    <span>${nodeType.label}</span>
+                </div>
+                <div class="node-body">
+                    ID: ${id}<br>
+                    Type: ${type}
+                </div>
+                <div class="port output" data-port="output" data-node="${id}"></div>
+            `;
+            
+            canvas.appendChild(nodeEl);
+            
+            const node = {
+                id,
+                type,
+                element: nodeEl,
+                x,
+                y,
+                inputs: [],
+                outputs: []
+            };
+            
+            nodes.push(node);
+            
+            // Event listeners
+            const header = nodeEl.querySelector('.node-header');
+            header.addEventListener('mousedown', (e) => startDragNode(e, node));
+            
+            const ports = nodeEl.querySelectorAll('.port');
+            ports.forEach(port => {
+                port.addEventListener('mousedown', (e) => startConnection(e, port, node));
+                port.addEventListener('mouseup', (e) => endConnection(e, port, node));
+            });
+            
+            nodeEl.addEventListener('click', (e) => selectNode(node, e));
+            
+            updateMinimap();
+            return node;
+        }
+
+        function addNode(type) {
+            const x = (-canvasOffset.x + window.innerWidth / 2 - 90) / scale;
+            const y = (-canvasOffset.y + window.innerHeight / 2 - 50) / scale;
+            createNode(type, x, y);
+        }
+
+        function startDragNode(e, node) {
+            if (isPanning) return;
+            e.stopPropagation();
+            draggingNode = node;
+            const rect = node.element.getBoundingClientRect();
+            dragOffset = {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+            selectNode(node, e);
+        }
+
+        function startConnection(e, port, node) {
+            e.stopPropagation();
+            e.preventDefault();
+            
+            const portType = port.dataset.port;
+            if (portType === 'input') return; // Can only connect from output
+            
+            connectingPort = { port, node };
+            
+            const rect = port.getBoundingClientRect();
+            const containerRect = canvas.getBoundingClientRect();
+            const startX = (rect.left + rect.width / 2 - containerRect.left) / scale;
+            const startY = (rect.top + rect.height / 2 - containerRect.top) / scale;
+            
+            tempLine = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            tempLine.classList.add('connection-line', 'temp');
+            svg.appendChild(tempLine);
+            
+            document.addEventListener('mousemove', updateTempConnection);
+            document.addEventListener('mouseup', cancelConnection);
+        }
+
+        function updateTempConnection(e) {
+            if (!connectingPort || !tempLine) return;
+            
+            const containerRect = canvas.getBoundingClientRect();
+            const port = connectingPort.port;
+            const portRect = port.getBoundingClientRect();
+            
+            const startX = (portRect.left + portRect.width / 2 - containerRect.left) / scale;
+            const startY = (portRect.top + portRect.height / 2 - containerRect.top) / scale;
+            const endX = (e.clientX - containerRect.left - canvasOffset.x) / scale;
+            const endY = (e.clientY - containerRect.top - canvasOffset.y) / scale;
+            
+            const path = createBezierPath(startX, startY, endX, endY);
+            tempLine.setAttribute('d', path);
+        }
+
+        function endConnection(e, targetPort, targetNode) {
+            e.stopPropagation();
+            
+            if (!connectingPort || !targetPort) return;
+            
+            const sourcePort = connectingPort.port;
+            const sourceNode = connectingPort.node;
+            const portType = targetPort.dataset.port;
+            
+            // Validate connection
+            if (sourceNode.id === targetNode.id) return;
+            if (portType !== 'input') return;
+            if (sourcePort.dataset.port !== 'output') return;
+            
+            // Check if connection already exists
+            const exists = connections.some(conn => 
+                conn.source === sourceNode.id && conn.target === targetNode.id
+            );
+            if (exists) return;
+            
+            // Create connection
+            const connection = {
+                id: `conn-${Date.now()}`,
+                source: sourceNode.id,
+                target: targetNode.id,
+                sourcePort,
+                targetPort
+            };
+            
+            connections.push(connection);
+            sourceNode.outputs.push(connection.id);
+            targetNode.inputs.push(connection.id);
+            
+            sourcePort.classList.add('connected');
+            targetPort.classList.add('connected');
+            
+            drawConnections();
+            cleanupConnection();
+        }
+
+        function cancelConnection() {
+            cleanupConnection();
+        }
+
+        function cleanupConnection() {
+            if (tempLine) {
+                tempLine.remove();
+                tempLine = null;
+            }
+            connectingPort = null;
+            document.removeEventListener('mousemove', updateTempConnection);
+            document.removeEventListener('mouseup', cancelConnection);
+        }
+
+        function createBezierPath(x1, y1, x2, y2) {
+            const dx = Math.abs(x2 - x1) * 0.5;
+            return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+        }
+
+        function drawConnections() {
+            // Clear existing lines
+            svg.querySelectorAll('.connection-line:not(.temp)').forEach(line => line.remove());
+            
+            const containerRect = canvas.getBoundingClientRect();
+            
+            connections.forEach(conn => {
+                const sourceNode = nodes.find(n => n.id === conn.source);
+                const targetNode = nodes.find(n => n.id === conn.target);
+                
+                if (!sourceNode || !targetNode) return;
+                
+                const sourcePort = sourceNode.element.querySelector('.port.output');
+                const targetPort = targetNode.element.querySelector('.port.input');
+                
+                const sourceRect = sourcePort.getBoundingClientRect();
+                const targetRect = targetPort.getBoundingClientRect();
+                
+                const x1 = (sourceRect.left + sourceRect.width / 2 - containerRect.left - canvasOffset.x) / scale;
+                const y1 = (sourceRect.top + sourceRect.height / 2 - containerRect.top - canvasOffset.y) / scale;
+                const x2 = (targetRect.left + targetRect.width / 2 - containerRect.left - canvasOffset.x) / scale;
+                const y2 = (targetRect.top + targetRect.height / 2 - containerRect.top - canvasOffset.y) / scale;
+                
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.classList.add('connection-line');
+                path.setAttribute('d', createBezierPath(x1, y1, x2, y2));
+                
+                path.addEventListener('dblclick', () => deleteConnection(conn));
+                
+                svg.appendChild(path);
+            });
+        }
+
+        function deleteConnection(conn) {
+            const sourceNode = nodes.find(n => n.id === conn.source);
+            const targetNode = nodes.find(n => n.id === conn.target);
+            
+            if (sourceNode) {
+                sourceNode.outputs = sourceNode.outputs.filter(id => id !== conn.id);
+                const outputPort = sourceNode.element.querySelector('.port.output');
+                if (sourceNode.outputs.length === 0) {
+                    outputPort.classList.remove('connected');
+                }
+            }
+            
+            if (targetNode) {
+                targetNode.inputs = targetNode.inputs.filter(id => id !== conn.id);
+                const inputPort = targetNode.element.querySelector('.port.input');
+                if (targetNode.inputs.length === 0) {
+                    inputPort.classList.remove('connected');
+                }
+            }
+            
+            connections = connections.filter(c => c.id !== conn.id);
+            drawConnections();
+        }
+
+        function selectNode(node, e) {
+            e.stopPropagation();
+            
+            if (selectedNode) {
+                selectedNode.element.classList.remove('selected');
+            }
+            
+            selectedNode = node;
+            node.element.classList.add('selected');
+        }
+
+        function startPan(e) {
+            if (draggingNode || connectingPort) return;
+            if (e.target.closest('.node') || e.target.closest('.port')) return;
+            
+            isPanning = true;
+            panStart = { x: e.clientX - canvasOffset.x, y: e.clientY - canvasOffset.y };
+            canvas.classList.add('panning');
+        }
+
+        function updatePan(e) {
+            if (isPanning) {
+                canvasOffset = {
+                    x: e.clientX - panStart.x,
+                    y: e.clientY - panStart.y
+                };
+                updateCanvasTransform();
+                drawConnections();
+            }
+            
+            if (draggingNode) {
+                const newX = (e.clientX - canvasOffset.x - dragOffset.x) / scale;
+                const newY = (e.clientY - canvasOffset.y - dragOffset.y) / scale;
+                
+                draggingNode.x = newX;
+                draggingNode.y = newY;
+                draggingNode.element.style.left = `${newX}px`;
+                draggingNode.element.style.top = `${newY}px`;
+                
+                drawConnections();
+                updateMinimap();
+            }
+        }
+
+        function endPan() {
+            isPanning = false;
+            canvas.classList.remove('panning');
+            draggingNode = null;
+        }
+
+        function updateCanvasTransform() {
+            canvas.style.transform = `translate(${canvasOffset.x}px, ${canvasOffset.y}px) scale(${scale})`;
+            canvas.style.transformOrigin = '0 0';
+            grid.style.backgroundPosition = `${canvasOffset.x}px ${canvasOffset.y}px`;
+        }
+
+        function zoomIn() {
+            scale = Math.min(scale * 1.2, 3);
+            updateCanvasTransform();
+            drawConnections();
+            updateMinimap();
+        }
+
+        function zoomOut() {
+            scale = Math.max(scale / 1.2, 0.3);
+            updateCanvasTransform();
+            drawConnections();
+            updateMinimap();
+        }
+
+        function resetZoom() {
+            scale = 1;
+            canvasOffset = { x: 0, y: 0 };
+            updateCanvasTransform();
+            drawConnections();
+            updateMinimap();
+        }
+
+        function updateMinimap() {
+            minimapContent.innerHTML = '';
+            
+            if (nodes.length === 0) return;
+            
+            const minX = Math.min(...nodes.map(n => n.x));
+            const minY = Math.min(...nodes.map(n => n.y));
+            const maxX = Math.max(...nodes.map(n => n.x + 180));
+            const maxY = Math.max(...nodes.map(n => n.y + 100));
+            
+            const contentWidth = maxX - minX || 1;
+            const contentHeight = maxY - minY || 1;
+            
+            const scaleX = 180 / contentWidth;
+            const scaleY = 130 / contentHeight;
+            const mapScale = Math.min(scaleX, scaleY, 1);
+            
+            nodes.forEach(node => {
+                const minimapNode = document.createElement('div');
+                minimapNode.className = 'minimap-node';
+                minimapNode.style.width = `${180 * mapScale}px`;
+                minimapNode.style.height = `${100 * mapScale}px`;
+                minimapNode.style.left = `${(node.x - minX) * mapScale}px`;
+                minimapNode.style.top = `${(node.y - minY) * mapScale}px`;
+                minimapContent.appendChild(minimapNode);
+            });
+            
+            // Viewport indicator
+            const viewport = document.createElement('div');
+            viewport.className = 'minimap-viewport';
+            const viewWidth = (window.innerWidth / scale) * mapScale;
+            const viewHeight = (window.innerHeight / scale) * mapScale;
+            const viewX = (-canvasOffset.x / scale - minX) * mapScale;
+            const viewY = (-canvasOffset.y / scale - minY) * mapScale;
+            
+            viewport.style.width = `${Math.min(viewWidth, 180)}px`;
+            viewport.style.height = `${Math.min(viewHeight, 130)}px`;
+            viewport.style.left = `${viewX}px`;
+            viewport.style.top = `${viewY}px`;
+            
+            minimapContent.appendChild(viewport);
+        }
+
+        // Initialize with some demo nodes
+        function init() {
+            createNode('trigger', 100, 200);
+            createNode('action', 400, 150);
+            createNode('condition', 400, 350);
+            createNode('output', 700, 250);
+            
+            updateCanvasTransform();
+            updateMinimap();
+        }
+
+        // Event listeners
+        document.addEventListener('mousedown', startPan);
+        document.addEventListener('mousemove', updatePan);
+        document.addEventListener('mouseup', endPan);
+        
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const delta = e.deltaY > 0 ? 0.9 : 1.1;
+            scale = Math.max(0.3, Math.min(3, scale * delta));
+            updateCanvasTransform();
+            drawConnections();
+            updateMinimap();
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Delete' || e.key === 'Backspace') {
+                if (selectedNode) {
+                    // Remove connections
+                    connections = connections.filter(conn => {
+                        if (conn.source === selectedNode.id || conn.target === selectedNode.id) {
+                            const sourceNode = nodes.find(n => n.id === conn.source);
+                            const targetNode = nodes.find(n => n.id === conn.target);
+                            
+                            if (sourceNode && sourceNode.id !== selectedNode.id) {
+                                const outputPort = sourceNode.element.querySelector('.port.output');
+                                sourceNode.outputs = sourceNode.outputs.filter(id => id !== conn.id);
+                                if (sourceNode.outputs.length === 0) {
+                                    outputPort.classList.remove('connected');
+                                }
+                            }
+                            
+                            if (targetNode && targetNode.id !== selectedNode.id) {
+                                const inputPort = targetNode.element.querySelector('.port.input');
+                                targetNode.inputs = targetNode.inputs.filter(id => id !== conn.id);
+                                if (targetNode.inputs.length === 0) {
+                                    inputPort.classList.remove('connected');
+                                }
+                            }
+                            
+                            return false;
+                        }
+                        return true;
+                    });
+                    
+                    selectedNode.element.remove();
+                    nodes = nodes.filter(n => n.id !== selectedNode.id);
+                    selectedNode = null;
+                    drawConnections();
+                    updateMinimap();
+                }
+            }
+        });
+
+        init();
+    </script>
+</body>
+</html>
